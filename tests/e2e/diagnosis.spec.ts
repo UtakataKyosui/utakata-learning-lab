@@ -78,8 +78,10 @@ test("failed grading recovers and retries the real Go API", async ({ page }) => 
   await selectAndGrade(page, "原子性", "理由まで説明できる");
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toContainText("採点できませんでした");
+  await expectNoHorizontalOverflow(page);
   await expect(page.getByRole("button", { name: "答え合わせ" })).toBeEnabled();
   await page.getByRole("button", { name: "答え合わせ" }).click();
   await expect(page.getByRole("heading", { name: "正解です" })).toBeVisible();
   await expect(alert).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
 });

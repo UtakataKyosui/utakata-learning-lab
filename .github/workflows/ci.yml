@@ -3,44 +3,366 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  OPENSPEC_TELEMETRY: "0"
+  CI_RESULT_CACHE_EPOCH: ${{ vars.CI_RESULT_CACHE_EPOCH || 'v1' }}
+  # Fork PRs never reuse or write result proofs; evaluate them freshly.
+  CI_TRUSTED_PROOF_SCOPE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-      OPENSPEC_TELEMETRY: "0"
+  plan:
+    name: Plan affected checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      context: ${{ steps.fingerprints.outputs.context }}
+      policy: ${{ steps.fingerprints.outputs.policy }}
+      go: ${{ steps.fingerprints.outputs.go }}
+      types: ${{ steps.fingerprints.outputs.types }}
+      ael: ${{ steps.fingerprints.outputs.ael }}
+      openspec: ${{ steps.fingerprints.outputs.openspec }}
+      model: ${{ steps.fingerprints.outputs.model }}
+      http: ${{ steps.fingerprints.outputs.http }}
+      e2e: ${{ steps.fingerprints.outputs.e2e }}
+      unit_matrix: ${{ steps.decide.outputs.unit_matrix }}
+      unit_required: ${{ steps.decide.outputs.unit_required }}
+      build_required: ${{ steps.decide.outputs.build_required }}
+      http_required: ${{ steps.decide.outputs.http_required }}
+      e2e_required: ${{ steps.decide.outputs.e2e_required }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Fingerprint committed inputs
+        id: fingerprints
+        run: node scripts/ci/fingerprint.mjs
+      - name: Probe policy success proof
+        id: policy_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: policy
+          fingerprint: ${{ steps.fingerprints.outputs.policy }}
+      - name: Probe go success proof
+        id: go_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: go
+          fingerprint: ${{ steps.fingerprints.outputs.go }}
+      - name: Probe types success proof
+        id: types_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: types
+          fingerprint: ${{ steps.fingerprints.outputs.types }}
+      - name: Probe ael success proof
+        id: ael_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: ael
+          fingerprint: ${{ steps.fingerprints.outputs.ael }}
+      - name: Probe openspec success proof
+        id: openspec_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: openspec
+          fingerprint: ${{ steps.fingerprints.outputs.openspec }}
+      - name: Probe model success proof
+        id: model_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: model
+          fingerprint: ${{ steps.fingerprints.outputs.model }}
+      - name: Probe http success proof
+        id: http_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: http
+          fingerprint: ${{ steps.fingerprints.outputs.http }}
+      - name: Probe e2e success proof
+        id: e2e_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: e2e
+          fingerprint: ${{ steps.fingerprints.outputs.e2e }}
+      - name: Plan required jobs
+        id: decide
+        env:
+          PROOF_POLICY: ${{ steps.policy_proof.outputs.verified }}
+          PROOF_GO: ${{ steps.go_proof.outputs.verified }}
+          PROOF_TYPES: ${{ steps.types_proof.outputs.verified }}
+          PROOF_AEL: ${{ steps.ael_proof.outputs.verified }}
+          PROOF_OPENSPEC: ${{ steps.openspec_proof.outputs.verified }}
+          PROOF_MODEL: ${{ steps.model_proof.outputs.verified }}
+          PROOF_HTTP: ${{ steps.http_proof.outputs.verified }}
+          PROOF_E2E: ${{ steps.e2e_proof.outputs.verified }}
+        run: node scripts/ci/plan.mjs
+
+  check:
+    name: Check ${{ matrix.group }}
+    needs: plan
+    if: ${{ needs.plan.outputs.unit_required == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.unit_matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "24"
-          cache: npm
+          node-version-file: .node-version
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: ${{ matrix.group == 'go' }}
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Verify execution environment
+        env:
+          EXPECTED_CONTEXT: ${{ needs.plan.outputs.context }}
+          CHECK_GO: ${{ matrix.group == 'go' && 'go' || '' }}
+        run: node scripts/ci/fingerprint.mjs --assert-env "$EXPECTED_CONTEXT" "$CHECK_GO"
+      - name: Cache Go modules and compiler data
+        if: ${{ matrix.group == 'go' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('app/**/*.go', 'internal/**/*.go') }}
+          restore-keys: |
+            lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-
+      - name: Cache npm downloads
+        if: ${{ matrix.group == 'types' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            lab-npm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install Node dependencies
+        if: ${{ matrix.group == 'types' }}
+        run: npm ci --ignore-scripts
+      - name: Select pinned harness archive
+        id: tool
+        if: ${{ contains(fromJSON('["ael","openspec","model"]'), matrix.group) }}
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          tool="$GROUP"
+          if [[ "$tool" == model ]]; then tool=stla; fi
+          checksum="$(awk -F '	' -v tool="$tool" '$1==tool && $2=="linux-x86_64" {print $4}' .harness/tools.tsv)"
+          [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || exit 1
+          echo "name=$tool" >> "$GITHUB_OUTPUT"
+          echo "sha=$checksum" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned harness archive
+        if: ${{ steps.tool.outputs.name != '' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .harness/cache/${{ steps.tool.outputs.name }}-linux-x86_64.tar.gz
+          key: lab-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.tool.outputs.name }}-${{ steps.tool.outputs.sha }}
+      - name: Install selected harness tool and verify SHA256
+        if: ${{ steps.tool.outputs.name != '' }}
+        env:
+          TOOL: ${{ steps.tool.outputs.name }}
+        run: bash scripts/bootstrap-harness.sh "$TOOL"
+      - name: Run affected check
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          case "$GROUP" in
+            policy) node --test scripts/ci/fingerprint.test.mjs ;;
+            go) npm run test:go -- -count=1 ;;
+            types) npm run typecheck ;;
+            ael) .harness/bin/ael check --no-daemon --strict ;;
+            openspec) .harness/bin/openspec validate --all --strict ;;
+            model) npm run test:model ;;
+            *) echo "Unexpected check group"; exit 1 ;;
+          esac
+      - name: Save successful check result
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: ${{ matrix.group }}
+          fingerprint: ${{ needs.plan.outputs[matrix.group] }}
+
+  build:
+    name: Build production app once
+    needs: plan
+    if: ${{ needs.plan.outputs.build_required == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      archive_sha: ${{ steps.pack.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
           cache: false
-      - run: npm ci --ignore-scripts
-      - run: npm run test:go
-      - run: npm run typecheck
-      - run: bash scripts/bootstrap-harness.sh
-      - run: .harness/bin/ael check --no-daemon --strict
-      - run: .harness/bin/openspec validate bootstrap-learning-lab --strict
-      - run: npm run test:model
-      - run: npm run build
-      - run: |
+      - name: Verify execution environment
+        env:
+          EXPECTED_CONTEXT: ${{ needs.plan.outputs.context }}
+        run: node scripts/ci/fingerprint.mjs --assert-env "$EXPECTED_CONTEXT" go
+      - name: Cache Go modules and compiler data
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('app/**/*.go', 'internal/**/*.go') }}
+          restore-keys: |
+            lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-
+      - name: Cache npm downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            lab-npm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install Node dependencies
+        run: npm ci --ignore-scripts
+      - name: Build Next.js and Go routes
+        run: npm run build
+      - name: Pack production output (preserve Go executable permissions)
+        id: pack
+        run: |
+          archive="$RUNNER_TEMP/learning-lab-build.tar.gz"
+          tar -czf "$archive" --exclude='.next/cache' --exclude='.next/trace*' .next
+          echo "sha=$(sha256sum "$archive" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - name: Share build within this workflow run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: learning-lab-build
+          path: ${{ runner.temp }}/learning-lab-build.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  http:
+    name: Verify production HTTP
+    needs: [plan, build]
+    if: ${{ needs.plan.outputs.http_required == 'true' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Verify execution environment
+        env:
+          EXPECTED_CONTEXT: ${{ needs.plan.outputs.context }}
+        run: node scripts/ci/fingerprint.mjs --assert-env "$EXPECTED_CONTEXT"
+      - name: Cache npm downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            lab-npm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install Node dependencies
+        run: npm ci --ignore-scripts
+      - name: Download this run's production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: learning-lab-build
+          path: ${{ runner.temp }}/learning-lab-build
+      - name: Validate and extract production build
+        env:
+          EXPECTED_ARCHIVE: ${{ needs.build.outputs.archive_sha }}
+        run: |
+          archive="$RUNNER_TEMP/learning-lab-build/learning-lab-build.tar.gz"
+          echo "$EXPECTED_ARCHIVE  $archive" | sha256sum -c -
+          tar -xzf "$archive"
+      - name: Run HTTP smoke
+        run: |
           npm start -- --port 3000 > /tmp/learning-lab-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat /tmp/learning-lab-server.log' EXIT
           node scripts/smoke.mjs
-      - run: npm exec -- playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+      - name: Save successful http result
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: http
+          fingerprint: ${{ needs.plan.outputs.http }}
+
+  e2e:
+    name: Verify Chromium UI
+    needs: [plan, build]
+    if: ${{ needs.plan.outputs.e2e_required == 'true' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Verify execution environment
+        env:
+          EXPECTED_CONTEXT: ${{ needs.plan.outputs.context }}
+        run: node scripts/ci/fingerprint.mjs --assert-env "$EXPECTED_CONTEXT"
+      - name: Cache npm downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            lab-npm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install Node dependencies
+        run: npm ci --ignore-scripts
+      - name: Download this run's production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: learning-lab-build
+          path: ${{ runner.temp }}/learning-lab-build
+      - name: Validate and extract production build
+        env:
+          EXPECTED_ARCHIVE: ${{ needs.build.outputs.archive_sha }}
+        run: |
+          archive="$RUNNER_TEMP/learning-lab-build/learning-lab-build.tar.gz"
+          echo "$EXPECTED_ARCHIVE  $archive" | sha256sum -c -
+          tar -xzf "$archive"
+      - name: Select local browser cache path
+        run: echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/learning-lab-browsers" >> "$GITHUB_ENV"
+      - name: Fingerprint browser revision
+        id: browser
+        run: |
+          echo "key=$(sha256sum node_modules/playwright-core/browsers.json | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browser binaries
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/learning-lab-browsers
+          key: lab-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.browser.outputs.key }}
+      - name: Install Chromium and verify system dependencies
+        run: npm exec -- playwright install --with-deps --only-shell chromium
+      - name: Run Playwright
+        id: playwright
+        run: npm run test:e2e
+      - name: Save successful e2e result
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: e2e
+          fingerprint: ${{ needs.plan.outputs.e2e }}
+      - name: Publish browser evidence
+        if: ${{ always() && steps.playwright.outcome != 'skipped' && steps.playwright.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: learning-lab-playwright
           path: |
@@ -48,3 +370,26 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  verify:
+    name: verify
+    needs: [plan, check, build, http, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Enforce expected job outcomes
+        env:
+          RESULT_PLAN: ${{ needs.plan.result }}
+          RESULT_CHECK: ${{ needs.check.result }}
+          RESULT_BUILD: ${{ needs.build.result }}
+          RESULT_HTTP: ${{ needs.http.result }}
+          RESULT_E2E: ${{ needs.e2e.result }}
+          REQUIRED_CHECK: ${{ needs.plan.outputs.unit_required }}
+          REQUIRED_BUILD: ${{ needs.plan.outputs.build_required }}
+          REQUIRED_HTTP: ${{ needs.plan.outputs.http_required }}
+          REQUIRED_E2E: ${{ needs.plan.outputs.e2e_required }}
+        run: node scripts/ci/plan.mjs gate
