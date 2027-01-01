@@ -22,8 +22,8 @@ export function readValidProof(file, group, fingerprint) {
   }
 }
 
-export function canReuseProof(cacheHit, file, group, fingerprint) {
-  return cacheHit === "true" && readValidProof(file, group, fingerprint);
+export function canReuseProof(cacheHit, file, group, fingerprint, trusted = true) {
+  return trusted && cacheHit === "true" && readValidProof(file, group, fingerprint);
 }
 
 function main() {
@@ -38,7 +38,7 @@ function main() {
     writeFileSync(file, JSON.stringify(wanted) + "\n", { flag: "w", mode: 0o600 });
   } else if (command === "verify") {
     // A partial match, stale marker, corrupt marker or missing cache is a miss.
-    const verified = canReuseProof(process.env.CACHE_HIT, file, group, fingerprint);
+    const verified = canReuseProof(process.env.CACHE_HIT, file, group, fingerprint, process.env.CI_TRUSTED_PROOF_SCOPE === "true");
     console.log(`${group}: ${verified ? "reuse verified success" : "run check (no matching successful proof)"}`);
     if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `verified=${verified}\n`, { flag: "a" });
     if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${group}: ${verified ? "✅ cached success" : "🔄 run required"}\n`, { flag: "a" });

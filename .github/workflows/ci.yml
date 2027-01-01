@@ -17,6 +17,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       OPENSPEC_TELEMETRY: "0"
       CI_RESULT_CACHE_EPOCH: ${{ vars.CI_RESULT_CACHE_EPOCH || 'v1' }}
+      # Do not accept or save reusable success proofs for untrusted fork pull requests.
+      CI_TRUSTED_PROOF_SCOPE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

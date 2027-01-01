@@ -20,6 +20,7 @@ runs:
         FINGERPRINT: ${{ inputs.fingerprint }}
       run: node scripts/ci/proof.mjs clear "$GROUP" "$FINGERPRINT"
     - id: restore
+      if: ${{ env.CI_TRUSTED_PROOF_SCOPE == 'true' }}
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       continue-on-error: true
       with:

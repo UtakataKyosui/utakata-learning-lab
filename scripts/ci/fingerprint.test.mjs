@@ -68,6 +68,7 @@ test("cache proof accepts only a matching successful identity, rejects invalid/a
     assert.equal(canReuseProof("true", file, "go", fingerprint), true);
     assert.equal(canReuseProof("false", file, "go", fingerprint), false);
     assert.equal(canReuseProof("", file, "go", fingerprint), false);
+    assert.equal(canReuseProof("true", file, "go", fingerprint, false), false);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
