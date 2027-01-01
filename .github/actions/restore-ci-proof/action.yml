@@ -1,0 +1,34 @@
+name: Restore verified CI result
+description: Reuse only an exact successful proof of the same check and input fingerprint
+inputs:
+  group:
+    required: true
+    description: Check group
+  fingerprint:
+    required: true
+    description: Content and environment fingerprint (SHA256)
+outputs:
+  verified:
+    description: Whether an exact successful result can safely be reused
+    value: ${{ steps.probe.outputs.verified }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+        FINGERPRINT: ${{ inputs.fingerprint }}
+      run: node scripts/ci/proof.mjs clear "$GROUP" "$FINGERPRINT"
+    - id: restore
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/learning-lab-proof/${{ inputs.group }}.json
+        key: learning-lab-verified-v1-${{ inputs.group }}-${{ inputs.fingerprint }}
+    - id: probe
+      shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+        FINGERPRINT: ${{ inputs.fingerprint }}
+        CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: node scripts/ci/proof.mjs verify "$GROUP" "$FINGERPRINT"

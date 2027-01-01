@@ -26,3 +26,7 @@
 - 学習体験変更は learning-experience-design を起点に、PRODUCT.md / DESIGN.md と [デザインワークフロー](docs/design-workflow.md)を確認する。
 - 課題に応じてUI Research、Frontend Design、Impeccable（offline）、Emil、Jakub、Web Design Guidelinesを選び、変更理由と実際の画面・操作の根拠を残す。
 - Impeccableの元のエントリポイントは参照用。外部エンジン、自動Hook、ライブ編集・通信、未承認の委任は実行しない。Web Design Guidelinesは固定されたローカル文書を使用する。
+
+## CIの変更影響判定
+- [CI成功結果キャッシュ](docs/ci-verification.md) に従い、実行入力の指紋が完全一致する成功済み検査のみ再利用する。
+- 新規ファイルや依存境界を追加する際は分類が漏れていないか確認し、検査を省略する代わりに検証や範囲を弱めない。教材などの実行入力をドキュメント専用領域に置かない。

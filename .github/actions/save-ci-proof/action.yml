@@ -1,0 +1,22 @@
+name: Save verified CI result
+description: Save a successful check marker; caller must invoke only after the actual check succeeds
+inputs:
+  group:
+    required: true
+    description: Check group
+  fingerprint:
+    required: true
+    description: Content and environment fingerprint (SHA256)
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+        FINGERPRINT: ${{ inputs.fingerprint }}
+      run: node scripts/ci/proof.mjs record "$GROUP" "$FINGERPRINT"
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/learning-lab-proof/${{ inputs.group }}.json
+        key: learning-lab-verified-v1-${{ inputs.group }}-${{ inputs.fingerprint }}

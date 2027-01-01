@@ -68,3 +68,7 @@ npm run test:e2e
 ```
 
 Playwright 1.66.1固定。ChromiumのPC1440px／スマホ390px・320pxで、実際のGo APIへの回答、自信度、結果・復習候補、エラーからの再試行、横方向のはみ出しを確認する。CIの `learning-lab-playwright` アーティファクトにHTMLレポート・合成データの画面キャプチャを保存する。モバイル幅のChromiumエミュレーションであり実機iOS/AndroidやWebKitは未検証。
+
+## 差分ベースのCI
+
+[CI成功結果キャッシュ](docs/ci-verification.md)：Go、TypeScript、AEL、OpenSpec、sTLA+、HTTP、Playwrightの検査入力ごとに結果を再利用します。完全一致・成功済みの証明がなければ検査を実行します。

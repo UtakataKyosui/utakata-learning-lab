@@ -3,15 +3,20 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       OPENSPEC_TELEMETRY: "0"
+      CI_RESULT_CACHE_EPOCH: ${{ vars.CI_RESULT_CACHE_EPOCH || 'v1' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -19,28 +24,183 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
-          cache: npm
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
           cache: false
-      - run: npm ci --ignore-scripts
-      - run: npm run test:go
-      - run: npm run typecheck
-      - run: bash scripts/bootstrap-harness.sh
-      - run: .harness/bin/ael check --no-daemon --strict
-      - run: .harness/bin/openspec validate bootstrap-learning-lab --strict
-      - run: npm run test:model
-      - run: npm run build
-      - run: |
+      - name: Fingerprint test inputs
+        id: fingerprints
+        run: node scripts/ci/fingerprint.mjs
+      - name: Restore policy result
+        id: policy_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: policy
+          fingerprint: ${{ steps.fingerprints.outputs.policy }}
+      - name: Restore go result
+        id: go_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: go
+          fingerprint: ${{ steps.fingerprints.outputs.go }}
+      - name: Restore types result
+        id: types_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: types
+          fingerprint: ${{ steps.fingerprints.outputs.types }}
+      - name: Restore ael result
+        id: ael_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: ael
+          fingerprint: ${{ steps.fingerprints.outputs.ael }}
+      - name: Restore openspec result
+        id: openspec_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: openspec
+          fingerprint: ${{ steps.fingerprints.outputs.openspec }}
+      - name: Restore model result
+        id: model_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: model
+          fingerprint: ${{ steps.fingerprints.outputs.model }}
+      - name: Restore http result
+        id: http_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: http
+          fingerprint: ${{ steps.fingerprints.outputs.http }}
+      - name: Restore e2e result
+        id: e2e_proof
+        uses: ./.github/actions/restore-ci-proof
+        with:
+          group: e2e
+          fingerprint: ${{ steps.fingerprints.outputs.e2e }}
+      - name: Verify policy
+        id: policy_test
+        if: ${{ steps.policy_proof.outputs.verified != 'true' }}
+        run: node --test scripts/ci/fingerprint.test.mjs
+      - name: Save policy result
+        if: ${{ steps.policy_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: policy
+          fingerprint: ${{ steps.fingerprints.outputs.policy }}
+      - name: Cache Go compiler and modules (not test results)
+        if: ${{ steps.go_proof.outputs.verified != 'true' || steps.http_proof.outputs.verified != 'true' || steps.e2e_proof.outputs.verified != 'true' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('app/**/*.go', 'internal/**/*.go') }}
+          restore-keys: |
+            lab-go-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-
+      - name: Verify go
+        id: go_test
+        if: ${{ steps.go_proof.outputs.verified != 'true' }}
+        run: npm run test:go -- -count=1
+      - name: Save go result
+        if: ${{ steps.go_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: go
+          fingerprint: ${{ steps.fingerprints.outputs.go }}
+      - name: Cache npm downloads (not test results)
+        if: ${{ steps.types_proof.outputs.verified != 'true' || steps.http_proof.outputs.verified != 'true' || steps.e2e_proof.outputs.verified != 'true' || steps.ael_proof.outputs.verified != 'true' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            lab-npm-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install Node dependencies
+        if: ${{ steps.types_proof.outputs.verified != 'true' || steps.http_proof.outputs.verified != 'true' || steps.e2e_proof.outputs.verified != 'true' || steps.ael_proof.outputs.verified != 'true' }}
+        run: npm ci --ignore-scripts
+      - name: Verify types
+        id: types_test
+        if: ${{ steps.types_proof.outputs.verified != 'true' }}
+        run: npm run typecheck
+      - name: Save types result
+        if: ${{ steps.types_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: types
+          fingerprint: ${{ steps.fingerprints.outputs.types }}
+      - name: Cache verified harness archives (not test results)
+        if: ${{ steps.ael_proof.outputs.verified != 'true' || steps.openspec_proof.outputs.verified != 'true' || steps.model_proof.outputs.verified != 'true' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .harness/cache
+          key: lab-harness-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.harness/tools.tsv') }}
+      - name: Bootstrap harness
+        if: ${{ steps.ael_proof.outputs.verified != 'true' || steps.openspec_proof.outputs.verified != 'true' || steps.model_proof.outputs.verified != 'true' }}
+        run: bash scripts/bootstrap-harness.sh
+      - name: Verify ael
+        id: ael_test
+        if: ${{ steps.ael_proof.outputs.verified != 'true' }}
+        run: .harness/bin/ael check --no-daemon --strict
+      - name: Save ael result
+        if: ${{ steps.ael_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: ael
+          fingerprint: ${{ steps.fingerprints.outputs.ael }}
+      - name: Verify openspec
+        id: openspec_test
+        if: ${{ steps.openspec_proof.outputs.verified != 'true' }}
+        run: .harness/bin/openspec validate bootstrap-learning-lab --strict
+      - name: Save openspec result
+        if: ${{ steps.openspec_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: openspec
+          fingerprint: ${{ steps.fingerprints.outputs.openspec }}
+      - name: Verify model
+        id: model_test
+        if: ${{ steps.model_proof.outputs.verified != 'true' }}
+        run: npm run test:model
+      - name: Save model result
+        if: ${{ steps.model_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: model
+          fingerprint: ${{ steps.fingerprints.outputs.model }}
+      - name: Build app once for HTTP or browser checks
+        if: ${{ steps.http_proof.outputs.verified != 'true' || steps.e2e_proof.outputs.verified != 'true' }}
+        run: npm run build
+      - name: Verify http
+        id: http_test
+        if: ${{ steps.http_proof.outputs.verified != 'true' }}
+        run: |
           npm start -- --port 3000 > /tmp/learning-lab-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat /tmp/learning-lab-server.log' EXIT
           node scripts/smoke.mjs
-      - run: npm exec -- playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+      - name: Save http result
+        if: ${{ steps.http_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: http
+          fingerprint: ${{ steps.fingerprints.outputs.http }}
+      - name: Install Chromium
+        if: ${{ steps.e2e_proof.outputs.verified != 'true' }}
+        run: npm exec -- playwright install --with-deps --only-shell chromium
+      - name: Verify e2e
+        id: e2e_test
+        if: ${{ steps.e2e_proof.outputs.verified != 'true' }}
+        run: npm run test:e2e
+      - name: Save e2e result
+        if: ${{ steps.e2e_test.outcome == 'success' }}
+        uses: ./.github/actions/save-ci-proof
+        with:
+          group: e2e
+          fingerprint: ${{ steps.fingerprints.outputs.e2e }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: ${{ always() && steps.e2e_test.outcome != 'skipped' && steps.e2e_test.outcome != '' }}
         with:
           name: learning-lab-playwright
           path: |
