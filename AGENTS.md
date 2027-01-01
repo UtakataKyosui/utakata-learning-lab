@@ -21,3 +21,8 @@
 - 認証・認可、Go API、学習履歴・個人情報、依存関係、設定・CI変更には `.agents/skills/security-audit/SKILL.md` を参照し、まず変更差分のローカルレビューを行う。
 - [脅威モデル](docs/security-threat-model.md) と実際の実装・テストを照らし合わせる。確認できないものは未検証とし、再現用テストや根拠を残す。修正は導入とは別PRにする。
 - 外部への依存情報送信、追加リポジトリ取得、他のAgentへの委任、外部サービス・本番へのテスト、レポート共有はこの導入で許可されない。必要時は個別承認を得る。スキル同梱のサンプルCIや自動実行スクリプトを無条件で有効化しない。
+
+## デザイン・学習UX
+- 学習体験変更は learning-experience-design を起点に、PRODUCT.md / DESIGN.md と [デザインワークフロー](docs/design-workflow.md)を確認する。
+- 課題に応じてUI Research、Frontend Design、Impeccable（offline）、Emil、Jakub、Web Design Guidelinesを選び、変更理由と実際の画面・操作の根拠を残す。
+- Impeccableの元のエントリポイントは参照用。外部エンジン、自動Hook、ライブ編集・通信、未承認の委任は実行しない。Web Design Guidelinesは固定されたローカル文書を使用する。
