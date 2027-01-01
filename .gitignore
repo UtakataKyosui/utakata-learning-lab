@@ -9,3 +9,5 @@ next-env.d.ts
 formal/**/states/
 formal/**/MC*
 formal/**/*_TTrace_*
+playwright-report/
+test-results/
