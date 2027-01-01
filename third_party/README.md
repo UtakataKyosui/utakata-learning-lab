@@ -17,4 +17,6 @@
 - Vercel React Best Practices: https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/react-best-practices — MIT per upstream skill and README; local source files and license provenance. 
 - shadcn Skill: https://github.com/shadcn-ui/ui/tree/8e277dbcc3cb2753c3f0354455338f68443e63f8/skills/shadcn — MIT, shadcn-LICENSE. Original entrypoint kept as UPSTREAM-SKILL.md; active SKILL.md adapted to pinned local npm CLI, explicit approval for registry execution, no auto-expanded shell command/allowed-tools grant. Optional binary logos/agent UI metadata/eval fixtures excluded; textual references, templates and showcase helper retained. 
  
+- shadcn UI components: https://github.com/shadcn-ui/ui/tree/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/ui — Button and Card adapted from the pinned MIT-licensed Base UI registry and Nova style mapping. See docs/shadcn-ui.md for the source and manual transformation details.
+
 Keep upstream copyright notices and the license of each tool with any vendored materials. Pin updates and audit separately.

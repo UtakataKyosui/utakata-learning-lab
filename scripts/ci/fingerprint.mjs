@@ -7,9 +7,9 @@ export const GROUPS = ["policy", "go", "types", "ael", "openspec", "model", "htt
 const SCHEMA = 1;
 const all = () => [...GROUPS];
 const proseOnly = new Set([
-  "README.md", "AGENTS.md", "PRODUCT.md", "DESIGN.md",
+  "README.md", "AGENTS.md", "CLAUDE.md", "PRODUCT.md", "DESIGN.md",
   "docs/ROADMAP.md", "docs/design-workflow.md", "docs/security-threat-model.md",
-  "docs/ci-verification.md",
+  "docs/ci-verification.md", "docs/shadcn-ui.md",
 ]);
 
 export function isDocumentation(path) {
@@ -29,7 +29,7 @@ export function affectedGroups(path) {
   if (path.startsWith(".harness/") || path === "scripts/bootstrap-harness.sh") return ["ael", "openspec", "model"];
   if (path === "scripts/smoke.mjs") return ["http"];
   if (path === "playwright.config.ts" || path.startsWith("tests/e2e/")) return ["types", "e2e"];
-  if (path === "package-lock.json" || path === "next.config.ts" || path === "tsconfig.json") return ["types", "http", "e2e"];
+  if (path === "package-lock.json" || path === "next.config.ts" || path === "tsconfig.json" || path === "postcss.config.mjs") return ["types", "http", "e2e"];
   if (/^(go\.(mod|sum|work|work\.sum))$/.test(path) || path.startsWith("vendor/")) return ["go", "ael", "http", "e2e"];
   if (path.startsWith("app/api/") || path.startsWith("internal/")) {
     if (path.endsWith("_test.go")) return ["go", "ael"];
@@ -37,7 +37,7 @@ export function affectedGroups(path) {
     // Embed files, fixtures and newly introduced languages at API/domain boundaries.
     return all();
   }
-  if (path.startsWith("app/") || path.startsWith("public/")) return ["types", "ael", "http", "e2e"];
+  if (path.startsWith("app/") || path.startsWith("public/") || path.startsWith("components/ui/") || path === "lib/utils.ts" || path === "components.json") return ["types", "ael", "http", "e2e"];
   return all();
 }
 

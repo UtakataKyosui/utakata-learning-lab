@@ -48,6 +48,9 @@ test("dependency changes, global CI policy, unknown new inputs and removals inva
   assert.deepEqual(diff(base, base, { ...context, go: "1.27.6" }), GROUPS);
   assert.deepEqual(diff(base, base, { ...context, cacheEpoch: "v2" }), GROUPS);
   assert.deepEqual(affectedGroups("docs/new-runtime-data.md"), GROUPS);
+  assert.deepEqual(affectedGroups("components/ui/button.tsx"), ["types","ael","http","e2e"]);
+  assert.deepEqual(affectedGroups("postcss.config.mjs"), ["types","http","e2e"]);
+  assert.deepEqual(affectedGroups("CLAUDE.md"), []);
 });
 test("cache proof accepts only a matching successful identity, rejects invalid/absent proofs", () => {
   const fingerprint = "a".repeat(64);

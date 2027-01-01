@@ -28,6 +28,8 @@ test("diagnosis flow, confidence and review candidates", async ({ page }, testIn
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "知識を、使える力に。" })).toBeVisible();
   await expect(page.getByRole("button", { name: "答え合わせ" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "答え合わせ" })).toHaveAttribute("data-slot", "button");
+  await expect(page.getByRole("region", { name: "学習診断" })).toHaveAttribute("data-slot", "card");
   await expect(page.getByRole("progressbar", { name: "診断の進捗" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Goで実践する" })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);

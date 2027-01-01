@@ -26,7 +26,7 @@ domain = ael.Component("diagnosis") {
     satisfies = [ref.requirement("diagnose")]
 }
 ui_binding = impl.Bind(ref.component("ui")) {
-    owns = [impl.glob("app/*.tsx"), impl.glob("app/*.css")]
+    owns = [impl.glob("app/*.tsx"), impl.glob("app/*.css"), impl.glob("components/ui/*.tsx"), impl.glob("lib/utils.ts")]
 }
 http_binding = impl.Bind(ref.component("http")) {
     owns = [impl.glob("app/api/diagnosis/*.go")]

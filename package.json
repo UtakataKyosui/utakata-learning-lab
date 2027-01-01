@@ -12,15 +12,23 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "postcss": "8.5.35",
+    "shadcn": "4.24.1",
+    "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }
 }
