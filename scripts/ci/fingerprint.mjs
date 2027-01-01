@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const GROUPS = ["policy", "go", "types", "ael", "openspec", "model", "http", "e2e"];
@@ -22,7 +22,7 @@ export function isDocumentation(path) {
 export function affectedGroups(path) {
   if (isDocumentation(path)) return [];
   if (path.startsWith(".github/") || path.startsWith("scripts/ci/") ||
-    path === "package.json" || path === ".gitignore") return all();
+    path === "package.json" || path === ".gitignore" || path === ".node-version") return all();
   if (path.startsWith(".ael/")) return ["ael"];
   if (path.startsWith("openspec/")) return ["openspec"];
   if (path.startsWith("formal/") || path === "scripts/check-model.sh") return ["model"];
@@ -65,21 +65,48 @@ export function indexRecords() {
   });
 }
 
-function main() {
-  const context = {
+// The planner does not install the application toolchains just to check cache
+// hits. Execution jobs validate their actual toolchain and runner against this
+// planned environment before recording a successful proof.
+export function plannedContext() {
+  const node = readFileSync(".node-version", "utf8").trim();
+  const go = readFileSync("go.mod", "utf8").match(/^go (\d+\.\d+\.\d+)$/m)?.[1];
+  if (!/^\d+\.\d+\.\d+$/.test(node) || !go) throw Error("Pin exact Node and Go versions");
+  return {
     os: process.platform,
     arch: process.arch,
-    node: process.version,
-    go: execFileSync("go", ["version"], { encoding: "utf8" }).trim(),
+    node,
+    go,
     runnerImage: process.env.ImageOS ?? "local",
     runnerImageVersion: process.env.ImageVersion ?? "local",
     cacheEpoch: process.env.CI_RESULT_CACHE_EPOCH ?? "v1",
   };
-  // CI reads the checked-out merge tree, not a GitHub file-change approximation.
-  const fingerprints = buildFingerprints(indexRecords(), context);
-  for (const [group, fingerprint] of Object.entries(fingerprints)) {
-    console.log(`${group}: ${fingerprint}`);
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${group}=${fingerprint}\n`);
+}
+
+export function contextFingerprint(context) {
+  return createHash("sha256").update(JSON.stringify(context)).digest("hex");
+}
+
+function output(name, value) {
+  console.log(`${name}: ${value}`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+}
+
+function main() {
+  const context = plannedContext();
+  const contextKey = contextFingerprint(context);
+  if (process.argv[2] === "--assert-env") {
+    if (process.argv[3] !== contextKey) throw Error("Runner context changed since planning; re-run CI");
+    if (process.versions.node !== context.node) throw Error("Node differs from planned version");
+    if (process.argv[4] === "go") {
+      const actual = execFileSync("go", ["version"], { encoding: "utf8" }).trim();
+      if (!actual.startsWith(`go version go${context.go} `)) throw Error("Go differs from planned version");
+    }
+    console.log("Execution environment matches planned fingerprint");
+    return;
   }
+  const fingerprints = buildFingerprints(indexRecords(), context);
+  output("context", contextKey);
+  for (const [group, fingerprint] of Object.entries(fingerprints)) output(group, fingerprint);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

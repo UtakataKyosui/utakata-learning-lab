@@ -73,3 +73,26 @@ test("cache proof accepts only a matching successful identity, rejects invalid/a
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test("job plan schedules only misses, gate rejects unexpected skip and failure", async () => {
+  const { planJobs, verifyGate } = await import("./plan.mjs");
+  const allHit = Object.fromEntries(GROUPS.map(g => [g, "true"]));
+  assert.deepEqual(planJobs(allHit), {
+    unit_matrix: '["none"]', unit_required: false, build_required: false, http_required: false, e2e_required: false,
+  });
+  const onlyModel = planJobs({ ...allHit, model: "false" });
+  assert.equal(onlyModel.unit_matrix, '["model"]');
+  assert.equal(onlyModel.build_required, false);
+  const onlyBrowser = planJobs({ ...allHit, e2e: "" });
+  assert.equal(onlyBrowser.unit_required, false);
+  assert.equal(onlyBrowser.build_required, true);
+  assert.equal(onlyBrowser.http_required, false);
+  assert.equal(onlyBrowser.e2e_required, true);
+  const flags = { check: "false", build: "true", http: "false", e2e: "true" };
+  const results = { check: "skipped", build: "success", http: "skipped", e2e: "success" };
+  assert.equal(verifyGate("success", results, flags), true);
+  assert.equal(verifyGate("success", { ...results, e2e: "skipped" }, flags), false);
+  assert.equal(verifyGate("success", { ...results, e2e: "failure" }, flags), false);
+  assert.equal(verifyGate("cancelled", results, flags), false);
+  assert.equal(verifyGate("success", results, { ...flags, build: "" }), false);
+});
