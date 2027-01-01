@@ -72,3 +72,7 @@ Playwright 1.66.1固定。ChromiumのPC1440px／スマホ390px・320pxで、実�
 ## 差分ベースのCI
 
 [CI成功結果キャッシュ](docs/ci-verification.md)：Go、TypeScript、AEL、OpenSpec、sTLA+、HTTP、Playwrightの検査入力ごとに結果を再利用します。完全一致・成功済みの証明がなければ検査を実行します。
+
+## Next.js / shadcn/ui のAgent対応
+
+Next.js 16.5.3と同じリリースの公式7 Workflow Skills、Vercel React Best Practices、shadcnの公式Skillを追加。旧 next-best-practices の知識は `node_modules/next/dist/docs/` と公式のAGENTS.md管理ブロックから利用する。shadcnは固定CLIを使い、無断の自動実行・外部registryを避ける。UI基盤本体は別PRで追加する。

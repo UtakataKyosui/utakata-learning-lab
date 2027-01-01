@@ -13,4 +13,8 @@
 - Jakub Krehel Skills: https://github.com/jakubkrehel/skills/tree/e52d6b0e8a73d7ada534e7db0130e9b2a3c4256c — selected 9 UI review/design skills, MIT, jakubkrehel-skills-LICENSE.
 - Web Design Guidelines: https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/web-design-guidelines — README declares MIT, bundled rules from https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f91364665f2f733b310ec54809bf8f37937 (MIT license included). No network refresh at runtime.
 
+- Next.js workflow skills: https://github.com/vercel/next.js/tree/975316f40fa35190800c810527eeeeba42f09310/skills (v16.5.3) — 7 version-matched skills, MIT; next-skills-LICENSE. Managed AGENTS documentation block matches the installed Next.js generator.
+- Vercel React Best Practices: https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/react-best-practices — MIT per upstream skill and README; local source files and license provenance. 
+- shadcn Skill: https://github.com/shadcn-ui/ui/tree/8e277dbcc3cb2753c3f0354455338f68443e63f8/skills/shadcn — MIT, shadcn-LICENSE. Original entrypoint kept as UPSTREAM-SKILL.md; active SKILL.md adapted to pinned local npm CLI, explicit approval for registry execution, no auto-expanded shell command/allowed-tools grant. Optional binary logos/agent UI metadata/eval fixtures excluded; textual references, templates and showcase helper retained. 
+ 
 Keep upstream copyright notices and the license of each tool with any vendored materials. Pin updates and audit separately.
