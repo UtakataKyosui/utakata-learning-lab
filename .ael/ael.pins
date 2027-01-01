@@ -1,0 +1,11 @@
+{
+  "entities": {
+    "requirement.diagnose": {
+      "verifier_files": {
+        "app/api/diagnosis/route_test.go": {
+          "content_hash": "04f03461fc8e0e5df9294d89a1a2bec57eac6fe30696b47eeb7cd2c8e62ee06b"
+        }
+      }
+    }
+  }
+}

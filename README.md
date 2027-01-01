@@ -1,19 +1,55 @@
 # Utakata Learning Lab
 
-技術知識を体系的に学び、Goの実践で確かめる学習アプリ（開発中）。
+**技術を体系的に学び、実装で確かめる。**
 
-- [ロードマップ](docs/ROADMAP.md)
-- [開発ルール](AGENTS.md)
-- [第三者配布物の出典とライセンス](third_party/README.md)
+資格のためだけではなく、知識の穴を見つけ、「説明できる」「実装できる」へつなげる学習アプリ。
+2027年の個人開発・体系的な学習・技術書の出版を一つの循環にする。
 
-AEL 0.3.0、sTLA+ 1.54.0、OpenSpec 2.5.0 とpstackの8種のSkillを導入。Next.jsのGo Route Handlerによる診断MVPを次段で実装する。
+## 最初の小さな実験
+
+- 分野別のオリジナル問題 → 自信度 → 採点 → 理由・Go実装課題
+- 正解でも説明に不安があれば復習候補
+- Next.js App Router / TypeScriptでUI、Goの `route.go` でHTTP API
+- Go標準ライブラリの純粋な採点ロジックとHTTP境界を分離
+- 学習データの永続化・認証・クラウド公開・AIによる問題生成は次の段階
+
+## 実行
+
+Node.js 24系、Go 1.27.5（Next.jsの要求はGo 1.24以上）。Next.js Go Routesは実験機能。
+
+```sh
+npm ci
+npm run dev
+npm run test:go
+npm run typecheck
+npm run build
+npm start
+```
+
+`/api/diagnosis` がGoで動くことを確認する。正解はGETでは返さず、POSTの採点時に返す。
+
+## ハーネス
 
 ```sh
 bash scripts/bootstrap-harness.sh
 export PATH="$PWD/.harness/bin:$PATH"
 export OPENSPEC_TELEMETRY=0
+ael check --no-daemon
 openspec validate bootstrap-learning-lab --strict
-bash scripts/check-model.sh
+npm run test:model
 ```
 
-Linux x86_64、Mac ARM64のツールアーカイブをバージョン・SHA256固定で取得。アプリ本体とAELのコード契約、CIは次段で追加予定。
+| ツール | 役割 |
+| --- | --- |
+| [AEL](https://ael.sh/) | 設計契約・依存方向・コードと検証の対応 |
+| [sTLA+](https://github.com/vjeux/stlaplus) | 回答の重複評価を防ぐ有限状態モデルの検証 |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Issueを実装前に仕様・設計・作業単位へ整理 |
+| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | 設計・実装単位・実際の挙動の検証を助けるAgent Skills（選定8種） |
+
+Claude Code/Codex用のプロジェクト内Skillsを配置。外部自動化、勝手なマージ、グローバル設定、課金サービスは有効化しない。
+詳しくは [開発ルール](AGENTS.md)、[ロードマップ](docs/ROADMAP.md)、[第三者配布物](third_party/README.md)。
+
+## 技術的な制約
+
+[Next.js公式のGo Routesの対応状況](https://vercel.com/docs/frameworks/full-stack/nextjs#go-route-handlers-and-go-proxy) に従う。
+GoをTypeScript APIにすり替えず、本番ビルドとHTTP往復の確認をゲートにする。Cloudflare Workersへのそのままのデプロイ可否は未確認。
