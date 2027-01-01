@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:go": "go test ./app/api/... ./internal/...",
-    "test:model": "bash scripts/check-model.sh"
+    "test:model": "bash scripts/check-model.sh",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -16,6 +17,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

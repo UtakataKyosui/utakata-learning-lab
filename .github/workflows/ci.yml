@@ -37,3 +37,14 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat /tmp/learning-lab-server.log' EXIT
           node scripts/smoke.mjs
+      - run: npm exec -- playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: learning-lab-playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

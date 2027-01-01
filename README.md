@@ -58,3 +58,13 @@ Claude Code/Codex用のプロジェクト内Skillsを配置。外部自動化、
 
 [Next.js公式のGo Routesの対応状況](https://vercel.com/docs/frameworks/full-stack/nextjs#go-route-handlers-and-go-proxy) に従う。
 GoをTypeScript APIにすり替えず、本番ビルドとHTTP往復の確認をゲートにする。Cloudflare Workersへのそのままのデプロイ可否は未確認。
+
+## 画面のE2E検証
+
+```sh
+npm exec -- playwright install --only-shell chromium
+npm run build
+npm run test:e2e
+```
+
+Playwright 1.66.1固定。ChromiumのPC1440px／スマホ390px・320pxで、実際のGo APIへの回答、自信度、結果・復習候補、エラーからの再試行、横方向のはみ出しを確認する。CIの `learning-lab-playwright` アーティファクトにHTMLレポート・合成データの画面キャプチャを保存する。モバイル幅のChromiumエミュレーションであり実機iOS/AndroidやWebKitは未検証。
