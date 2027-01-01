@@ -51,3 +51,10 @@ node scripts/ci/fingerprint.mjs
 ```
 
 分類と成功証明そのもののユニットテストが、変更・追加・削除・依存/環境更新・不正証明を確認する。CIの初回成功後、同一PRで実行をやり直し、各グループが cached success となりテストステップが skip されることを確認する。
+
+### GitHub Actionsでの実測（2027-01-02 JST）
+
+- [初回実行 53178523758](https://github.com/UtakataKyosui/utakata-learning-lab/actions/runs/53178523758): 全8検査とビルド・最終ゲートが成功。ブラウザE2E 6件成功、成功証明とChromiumアーカイブを保存。
+- [E2Eテスト変更後 53178867249](https://github.com/UtakataKyosui/utakata-learning-lab/actions/runs/53178867249): policy/Go/AEL/OpenSpec/model/HTTPは成功証明を再利用し、型・E2Eのみ実行。ビルド一回、HTTPスキップ。Go・npm・Chromiumのダウンロード/ビルドキャッシュ復元をログで確認。E2E 6件成功。
+
+上記の記録だけを追記したドキュメント更新では、全検査の指紋が一致することを確認できる。
