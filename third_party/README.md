@@ -7,4 +7,10 @@
 
 - Cloudflare Security Audit Skill: https://github.com/cloudflare/security-audit-skill/tree/ff8913ca900023b4b50b7d0db54fb9c321d7d29f/skills/security-audit — pinned upstream skill files (MIT; LICENSE included in skill directory). Helper scripts are available for review, not run automatically. Network, delegated agents, production probing and report exports require separate approval.
 
+- Emil Kowalski Skills: https://github.com/emilkowalski/skills/tree/68bb9f8d35d914dc699e2e2e0540ab88d80f3717 — ui-research, emil-design-eng, improve-animations, animation-vocabulary; MIT, emil-skills-LICENSE.
+- Anthropic Frontend Design: https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design — Apache-2.0, local LICENSE.txt and third-party notices included.
+- Impeccable: https://github.com/pbakaus/impeccable/tree/b6ac55db8e4d880695f2a5f03dc39e9facf0e839/.agents/skills/impeccable — Apache-2.0, local modified offline entrypoint; upstream SKILL.md stored as UPSTREAM-SKILL.md plus selected textual reference files, LICENSE and NOTICE. No engine, installer, hooks or executable assets included.
+- Jakub Krehel Skills: https://github.com/jakubkrehel/skills/tree/e52d6b0e8a73d7ada534e7db0130e9b2a3c4256c — selected 9 UI review/design skills, MIT, jakubkrehel-skills-LICENSE.
+- Web Design Guidelines: https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/web-design-guidelines — README declares MIT, bundled rules from https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f91364665f2f733b310ec54809bf8f37937 (MIT license included). No network refresh at runtime.
+
 Keep upstream copyright notices and the license of each tool with any vendored materials. Pin updates and audit separately.

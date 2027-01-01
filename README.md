@@ -46,6 +46,10 @@ npm run test:model
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Issueを実装前に仕様・設計・作業単位へ整理 |
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) | 設計・実装単位・実際の挙動の検証を助けるAgent Skills（選定8種） |
 | [Cloudflare Security Audit Skill](https://github.com/cloudflare/security-audit-skill) | API・認証・データ分離・依存関係、変更差分のセキュリティレビュー |
+| Design / UX | UI Research, Frontend Design, Impeccable（offline）, Emil, Jakub, Web Design Guidelines |
+| Learning Experience Design | 学習目標・問題・自己評価・フィードバック・復習設計 |
+
+詳細: [デザイン・学習UXワークフロー](docs/design-workflow.md)。
 
 Claude Code/Codex用のプロジェクト内Skillsを配置。外部自動化、勝手なマージ、グローバル設定、課金サービスは有効化しない。セキュリティ監査は[プロジェクトの脅威モデル](docs/security-threat-model.md)を起点とし、外部送信・自動監査は個別承認制。
 詳しくは [開発ルール](AGENTS.md)、[ロードマップ](docs/ROADMAP.md)、[第三者配布物](third_party/README.md)。
