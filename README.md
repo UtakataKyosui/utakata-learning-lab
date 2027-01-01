@@ -35,7 +35,7 @@ bash scripts/bootstrap-harness.sh
 export PATH="$PWD/.harness/bin:$PATH"
 export OPENSPEC_TELEMETRY=0
 ael check --no-daemon
-openspec validate bootstrap-learning-lab --strict
+openspec validate --all --strict
 npm run test:model
 ```
 

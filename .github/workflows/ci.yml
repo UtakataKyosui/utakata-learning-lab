@@ -183,7 +183,7 @@ jobs:
             go) npm run test:go -- -count=1 ;;
             types) npm run typecheck ;;
             ael) .harness/bin/ael check --no-daemon --strict ;;
-            openspec) .harness/bin/openspec validate bootstrap-learning-lab --strict ;;
+            openspec) .harness/bin/openspec validate --all --strict ;;
             model) npm run test:model ;;
             *) echo "Unexpected check group"; exit 1 ;;
           esac
