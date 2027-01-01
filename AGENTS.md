@@ -30,3 +30,18 @@
 ## CIの変更影響判定
 - [CI成功結果キャッシュ](docs/ci-verification.md) に従い、実行入力の指紋が完全一致する成功済み検査のみ再利用する。
 - 新規ファイルや依存境界を追加する際は分類が漏れていないか確認し、検査を省略する代わりに検証や範囲を弱めない。教材などの実行入力をドキュメント専用領域に置かない。
+
+## Next.js / React / shadcn/ui
+- Next.js 16.5.3 に対応する同じリリースの公式Skillを使用する。現在のフレームワーク知識は公式のバンドルされたドキュメントを参照し、旧 next-best-practices を追加しない。Go Route Handlers は実験機能として実際のGo/HTTP/Next.jsビルドで検証する。
+- next-dev-loop・next-performance・React Best Practices を必要に応じて選ぶ。Cache Components・Partial Prefetching の採用は実装仕様に影響するため、Skillを入れただけで有効化しない。追加ツールやネットワーク実行を無断で行わない。
+- shadcn は components.json と既存のコンポーネントを先に参照し、npmで固定したローカルCLIのみを使用する。Skillの自動コマンド展開を無効化し、未承認のcommunity registry・@latest・プリセット上書きは利用しない。採点APIと学習体験の契約をUIの都合で変更しない。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
